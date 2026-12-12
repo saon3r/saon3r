@@ -1,27 +1,29 @@
 from unittest import TestCase
-from releases import START, END, update
+
+from releases import END, PROJECTS, START, update
 
 
-def example():
-    return {"tag_name": "v1.0.0"}
+def stub_fetch(repo: str) -> str:
+    return "v1.0.0"
 
 
 class RefreshTests(TestCase):
     source = f"before\n{START}\nold\n{END}\nafter"
 
-    def test_only_the_release_list_changes(self):
-        actual = update(self.source, example)
+    def test_updates_all_featured_project_releases(self):
+        actual = update(self.source, stub_fetch)
         self.assertTrue(actual.startswith("before\n" + START))
         self.assertTrue(actual.endswith(END + "\nafter"))
-        self.assertIn("https://github.com/saon3r/sentinel/releases/tag/v1.0.0", actual)
-        self.assertEqual(actual.count("/releases/tag/"), 1)
-        self.assertEqual(update(actual, example), actual)
+        for repo, _, _ in PROJECTS:
+            self.assertIn(f"https://github.com/saon3r/{repo}/releases/tag/v1.0.0", actual)
+        self.assertEqual(actual.count("/releases/tag/"), len(PROJECTS))
+        self.assertEqual(update(actual, stub_fetch), actual)
 
     def test_bad_markers(self):
         for text in ("missing", END + START, self.source + END):
             with self.assertRaises(ValueError):
-                update(text, example)
+                update(text, stub_fetch)
 
-    def test_reject_markup(self):
+    def test_reject_markup_injection_in_tag(self):
         with self.assertRaises(ValueError):
-            update(self.source, lambda: dict(example(), tag_name="v2](bad)"))
+            update(self.source, lambda _repo: "v2](bad)")
