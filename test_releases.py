@@ -2,9 +2,8 @@ from unittest import TestCase
 from releases import START, END, update
 
 
-def example(repo):
-    return {"tag_name": "v1.0.0" if repo == "sentinel" else "v2.0.0",
-            "published_at": "2026-01-02T00:00:00Z" if repo == "sentinel" else "2026-01-03T00:00:00Z"}
+def example():
+    return {"tag_name": "v1.0.0"}
 
 
 class RefreshTests(TestCase):
@@ -14,7 +13,8 @@ class RefreshTests(TestCase):
         actual = update(self.source, example)
         self.assertTrue(actual.startswith("before\n" + START))
         self.assertTrue(actual.endswith(END + "\nafter"))
-        self.assertLess(actual.index("AramHex"), actual.index("Sentinel"))
+        self.assertIn("https://github.com/saon3r/sentinel/releases/tag/v1.0.0", actual)
+        self.assertEqual(actual.count("/releases/tag/"), 1)
         self.assertEqual(update(actual, example), actual)
 
     def test_bad_markers(self):
@@ -24,4 +24,4 @@ class RefreshTests(TestCase):
 
     def test_reject_markup(self):
         with self.assertRaises(ValueError):
-            update(self.source, lambda repo: dict(example(repo), tag_name="v2](bad)"))
+            update(self.source, lambda: dict(example(), tag_name="v2](bad)"))
