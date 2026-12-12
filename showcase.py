@@ -1,80 +1,55 @@
-"""Build the two GitHub profile views of the Sentinel v0.1.0 demo."""
-
+"""Draw the 24-hour example from Sentinel v0.1.0, using the same scale for both series."""
 from pathlib import Path
 
-# Hourly volumes from python sentinel.py --demo --top 24 --json, sorted by hour.
-EVENTS = (54, 49, 45, 53, 50, 63, 65, 76, 72, 74, 86, 92,
-          88, 94, 88, 91, 82, 77, 79, 66, 64, 62, 56, 55)
-HIGHLIGHTS = {3: "#42e8ff", 15: "#ffb76c"}
-
-
-def plot(x, y, width):
-    bars = []
-    step = width / len(EVENTS)
-    for hour, volume in enumerate(EVENTS):
-        color = HIGHLIGHTS.get(hour, "#4a94ff")
-        fill = color if hour in HIGHLIGHTS else "url(#blue)"
-        left = hour * step
-        bars.append(f'''<g transform="translate({left:.2f} 0)">
-<rect class="bar" style="animation-delay:{hour * 38}ms" x="1" y="{-volume}" width="{step-3:.2f}" height="{volume}" fill="{fill}"/>
-<rect x="1" y="{-volume}" width="{step-3:.2f}" height="2" fill="{color}"/>
-</g>''')
-    return f'''<g transform="translate({x} {y})">
-<text class="label" y="-127">LOGINS BY HOUR</text>
-<text class="label" x="{width}" y="-127" text-anchor="end">DEMO / UTC</text>
-<path d="M0 -100h{width} M0 -50h{width} M0 0h{width}" stroke="#20416a" stroke-dasharray="3 4"/>
-{"".join(bars)}
-<rect y="-100" width="{width}" height="100" fill="url(#rows)"/>
-<rect class="scan" x="-4" y="-108" width="2" height="114" fill="white" opacity="0" style="--width:{width}px"/>
-<g font-size="15" font-weight="600">
-<rect y="20" width="9" height="9" fill="{HIGHLIGHTS[3]}"/>
-<text x="17" y="30">03:00<tspan fill="{HIGHLIGHTS[3]}">   43.4% failed</tspan></text>
-<rect x="{width-142}" y="20" width="9" height="9" fill="{HIGHLIGHTS[15]}"/>
-<text x="{width-125}" y="30">15:00<tspan fill="{HIGHLIGHTS[15]}">   63 sources</tspan></text>
-</g></g>'''
+# python sentinel.py --demo --top 24 --json, sorted by UTC hour
+ATTEMPTS = (54, 49, 45, 53, 50, 63, 65, 76, 72, 74, 86, 92,
+            88, 94, 88, 91, 82, 77, 79, 66, 64, 62, 56, 55)
+SOURCES = (22, 20, 20, 23, 22, 23, 23, 23, 22, 23, 23, 24,
+           24, 21, 24, 63, 24, 24, 24, 22, 22, 22, 22, 23)
+PAPER, INK, MUTED, ACCENT = "#151618", "#f0efec", "#b4b6bb", "#ff693c"
 
 
 def showcase(mobile):
-    width, height = (384, 354) if mobile else (900, 242)
-    x, y = (24, 22) if mobile else (34, 36)
-    graph = plot(24, 300, 336) if mobile else plot(466, 173, 400)
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
-<title>Sentinel | Offline anomaly detection for login logs</title>
-<desc>Event counts in a synthetic day. At 03:00 UTC, 43.4% of logins failed. At 15:00, logins came from 63 distinct sources.</desc>
-<defs>
-<linearGradient id="sky" x2="1" y2="0.35">
-  <stop stop-color="#031125"/><stop offset="1" stop-color="#071e42"/>
-</linearGradient>
-<linearGradient id="blue" x2="0" y2="1">
-  <stop stop-color="#357eff"/><stop offset="1" stop-color="#0d3a89"/>
-</linearGradient>
-<pattern id="rows" width="8" height="6" patternUnits="userSpaceOnUse">
-  <rect y="0" width="8" height="1" fill="#051932" opacity=".8"/>
-</pattern>
-<style>
-text {{font-family:Arial,Helvetica,sans-serif}}
-svg {{fill:#edf6ff}}
-.label {{font: bold 13px Consolas,monospace;letter-spacing:1.55px;fill:#96caff}}
-@media (prefers-reduced-motion:no-preference) {{
-  .bar {{animation:load .55s ease-out backwards}}
-  .scan {{animation:scan 1.45s ease-in-out 1s 2}}
-  @keyframes load {{from {{opacity:.65}} 50% {{opacity:1}}}}
-  @keyframes scan {{0% {{opacity:0}} 15%,85% {{opacity:.6}} 100% {{opacity:0;transform:translateX(var(--width))}}}}
-}}
-</style>
-</defs>
-<rect width="{width}" height="{height}" rx="10" fill="url(#sky)"/>
-<g transform="translate({x} {y})">
-<g transform="translate(0 2)" fill="#54e9ff"><path d="M0 0h5v5H0zM8 0h5v5H8zM0 8h5v5H0zM8 8h5v5H8z"/></g>
-<text class="label" x="24" y="14">FEATURED PROJECT</text>
-<text y="{62 if mobile else 81}" font-size="{40 if mobile else 51}" font-weight="700" letter-spacing="-2">Sentinel</text>
-<path d="M0 17 17 0M2 0H17V15" fill="none" stroke="#52dbff" stroke-width="3" transform="translate({166 if mobile else 206} {37 if mobile else 51})"/>
-<text y="{93 if mobile else 120}" font-size="{17 if mobile else 20}" fill="#cee3ff">Find unusual hours in login logs</text>
-<text y="{116 if mobile else 146}" font-size="{17 if mobile else 20}" fill="#cee3ff">and see what changed.</text>
-</g>
-{graph}
-</svg>
-'''
+    width, height = (390, 212) if mobile else (900, 242)
+    left, right = (42, 364) if mobile else (60, 865)
+    top, bottom = 54, height - 38
+    size = 13 if mobile else 16
+    spacing = (right - left) / 23
+
+    def x(i):
+        return left + i * spacing
+
+    def y(value):
+        return bottom - value * (bottom - top) / 100
+
+    items = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<title>Hourly login activity in the synthetic Sentinel demo</title>',
+        '<desc>Between 13:00 and 15:00 UTC, login attempts fell from 94 to 91 while distinct sources rose from 21 to 63.</desc>',
+        f'<rect width="{width}" height="{height}" fill="{PAPER}"/>',
+        f'<g font-family="Arial, Helvetica, sans-serif" font-size="{size}" fill="{MUTED}">',
+    ]
+    add = items.append
+    for tick in (0, 50, 100):
+        add(f'<path d="M{left} {y(tick)}H{right}" stroke="#37383a"/>')
+        add(f'<text x="{left-10}" y="{y(tick)+5}" text-anchor="end">{tick}</text>')
+    for hour in (0, 6, 12, 18, 23):
+        add(f'<text x="{x(hour)}" y="{bottom+23}" text-anchor="middle">{hour:02}:00</text>')
+    add(f'<text x="{right}" y="29" text-anchor="end">UTC</text>')
+    for offset, title, series, color in [
+        (0, "Login attempts", ATTEMPTS, INK),
+        (134 if mobile else 180, "Distinct sources", SOURCES, ACCENT),
+    ]:
+        pos = left + offset
+        add(f'<path d="M{pos} 24h18" stroke="{color}" stroke-width="3"/>')
+        add(f'<text x="{pos+26}" y="29" fill="{INK}">{title}</text>')
+        points = " ".join(f"{x(i):g},{y(count):.2f}" for i, count in enumerate(series))
+        add(f'<polyline points="{points}" stroke="{color}" fill="none" stroke-width="2.3" stroke-linejoin="round"/>')
+    for hour, anchor, direction in [(13, "end", -1), (15, "start", 1)]:
+        count = SOURCES[hour]
+        add(f'<circle cx="{x(hour)}" cy="{y(count)}" r="4.5" stroke="{PAPER}" stroke-width="1.5" fill="{ACCENT}"/>')
+        add(f'<text x="{x(hour)+direction*9}" y="{y(count)-10 if hour == 13 else y(count)+5}" text-anchor="{anchor}" font-weight="bold" fill="{ACCENT}">{count}</text>')
+    return "\n".join(items + ["</g></svg>", ""])
 
 
 if __name__ == "__main__":
